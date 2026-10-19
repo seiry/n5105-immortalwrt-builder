@@ -33,6 +33,7 @@ dockerd
 # services
 adguardhome
 
+mwan3
 # nikki, from the third-party feed in config/repositories.extra
 luci-app-nikki
 luci-i18n-nikki-zh-cn
@@ -42,6 +43,7 @@ luci-app-adguardhome
 luci-app-attendedsysupgrade
 luci-app-dockerman
 luci-app-filemanager
+luci-app-mwan3
 luci-app-ttyd
 luci-theme-argon
 luci-i18n-attendedsysupgrade-zh-cn
@@ -50,5 +52,6 @@ luci-i18n-dockerman-zh-cn
 luci-i18n-filemanager-zh-cn
 luci-i18n-firewall-zh-cn
 luci-i18n-irqbalance-zh-cn
+luci-i18n-mwan3-zh-cn
 luci-i18n-package-manager-zh-cn
 luci-i18n-ttyd-zh-cn
