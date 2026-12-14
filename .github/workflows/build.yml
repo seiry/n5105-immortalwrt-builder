@@ -118,3 +118,21 @@ jobs:
             ${{ steps.collect.outputs.out }}/sha256sums
           retention-days: 30
           if-no-files-found: error
+
+  # Scheduled workflows are disabled after 60 days without a commit, so every run commits.
+  record-last-run:
+    needs: build
+    if: always()
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Record the run in README.md
+        env:
+          LINE: >-
+            Last run: ${{ needs.build.result }}, ImmortalWrt ${{ env.VERSION }},
+            [run #${{ github.run_number }}](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})
+            (${{ github.event_name }})
+        run: bash scripts/record-last-run.sh

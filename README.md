@@ -7,6 +7,13 @@ service cannot see.
 Run it from the Actions tab (`Build image` → `Run workflow`), or let the weekly
 schedule rebuild it. The image lands as a workflow artifact.
 
+Every run, scheduled or manual, rewrites the line below and commits it. That commit is
+what keeps GitHub from disabling the weekly schedule after 60 days without activity.
+
+<!-- last-run -->
+Last run: none recorded yet
+<!-- /last-run -->
+
 ## Why this exists instead of attended sysupgrade
 
 Two reasons, both learned the hard way.
