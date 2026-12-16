@@ -12,6 +12,10 @@ on:
       kernel_partsize:
         description: Boot partition size in MB the image is expected to have (checked, not set)
         default: "32"
+      release:
+        description: Publish the image as a GitHub release (off for test runs)
+        type: boolean
+        default: true
   schedule:
     # Weekly rebuild so the image picks up package updates within the release.
     - cron: "0 20 * * 0"
@@ -31,6 +35,8 @@ env:
 jobs:
   build:
     runs-on: ubuntu-24.04
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v4
 
@@ -94,30 +100,65 @@ jobs:
 
       - name: Verify partition layout matches the router
         run: |
+          set -o pipefail
           python3 scripts/check-partmap.py "${{ steps.collect.outputs.img }}" \
-            --kernel-mb "$KERNEL_PARTSIZE" --rootfs-mb "$ROOTFS_PARTSIZE"
+            --kernel-mb "$KERNEL_PARTSIZE" --rootfs-mb "$ROOTFS_PARTSIZE" | tee verify.txt
 
-      - name: Summary
+      # The tag names the image's content: the package versions in the manifest, the files/
+      # overlay and the partition sizes. A weekly rebuild with nothing new maps to an existing
+      # tag and is not released again.
+      - name: Stage release files
+        id: stage
         run: |
+          set -euo pipefail
+          out="${{ steps.collect.outputs.out }}"
+          mkdir dist
+          cp "${{ steps.collect.outputs.img }}" "$out"/*.manifest dist/
+          (cd dist && sha256sum -- *.img.gz *.manifest > sha256sums)
+          fingerprint=$( { cat dist/*.manifest; git rev-parse HEAD:files; echo "$ROOTFS_PARTSIZE $KERNEL_PARTSIZE"; } | sha256sum | cut -c1-7)
+          tag="${VERSION}-rootfs${ROOTFS_PARTSIZE}-${fingerprint}"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          version_of() { awk -v p="$1" '$1 == p {print $3}' dist/*.manifest; }
           {
             echo "## ImmortalWrt ${VERSION} for ${TARGET}/${SUBTARGET}"
             echo
-            echo "Root partition: ${ROOTFS_PARTSIZE} MB, boot partition: ${KERNEL_PARTSIZE} MB"
+            echo "Kernel $(version_of kernel). Root partition: ${ROOTFS_PARTSIZE} MB, boot partition: ${KERNEL_PARTSIZE} MB"
+            echo
+            echo "| Package | Version |"
+            echo "| --- | --- |"
+            for p in nikki mihomo-alpha luci-app-nikki adguardhome dockerd mwan3; do
+              echo "| $p | $(version_of "$p") |"
+            done
             echo
             echo '```'
-            sha256sum "${{ steps.collect.outputs.img }}" | sed "s|$IB/||"
+            cat verify.txt
+            echo
+            cat dist/sha256sums
             echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
+          } | tee notes.md >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: immortalwrt-${{ env.VERSION }}-x86-64-rootfs${{ env.ROOTFS_PARTSIZE }}
-          path: |
-            ${{ steps.collect.outputs.out }}/*squashfs-combined-efi.img.gz
-            ${{ steps.collect.outputs.out }}/*.buildinfo
-            ${{ steps.collect.outputs.out }}/sha256sums
+          name: n5105-${{ steps.stage.outputs.tag }}
+          path: dist/
           retention-days: 30
           if-no-files-found: error
+
+      - name: Publish release
+        if: github.event_name != 'workflow_dispatch' || inputs.release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.stage.outputs.tag }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "release $TAG already exists: same packages, files and partitions, nothing to publish" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          gh release create "$TAG" dist/* \
+            --title "n5105 ${TAG}" \
+            --notes-file notes.md \
+            --target "$GITHUB_SHA"
 
   # Scheduled workflows are disabled after 60 days without a commit, so every run commits.
   record-last-run:

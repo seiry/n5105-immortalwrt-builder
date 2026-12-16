@@ -5,7 +5,11 @@ baked in, including the ones from third-party feeds that the official sysupgrade
 service cannot see.
 
 Run it from the Actions tab (`Build image` → `Run workflow`), or let the weekly
-schedule rebuild it. The image lands as a workflow artifact.
+schedule rebuild it. Each image whose packages, `files/` or partition sizes differ from
+every earlier one becomes a GitHub release tagged `<version>-rootfs<MB>-<fingerprint>` (the
+fingerprint hashes the manifest, the `files/` tree and the partition sizes), so a weekly run
+with nothing new publishes nothing. Manual runs can turn `release` off for tests; every run
+also keeps a workflow artifact for 30 days.
 
 Every run, scheduled or manual, rewrites the line below and commits it. That commit is
 what keeps GitHub from disabling the weekly schedule after 60 days without activity.
@@ -53,7 +57,8 @@ ssh root@192.168.9.1 'owut list'
 
 ## Flashing
 
-Download and unpack the artifact, then copy the image to the router:
+Download the image from the latest release, check it against `sha256sums`, then copy it
+to the router:
 
 ```sh
 scp -O immortalwrt-*-squashfs-combined-efi.img.gz root@192.168.9.1:/tmp/
