@@ -15,7 +15,7 @@ Every run, scheduled or manual, rewrites the line below and commits it. That com
 what keeps GitHub from disabling the weekly schedule after 60 days without activity.
 
 <!-- last-run -->
-Last run: success, ImmortalWrt 25.12.2, [run #19](https://github.com/seiry/n5105-immortalwrt-builder/actions/runs/49284040845) (workflow_dispatch) at 2026-12-14 12:30 UTC
+Last run: success, ImmortalWrt 25.12.2, [run #20](https://github.com/seiry/n5105-immortalwrt-builder/actions/runs/49820477244) (workflow_dispatch) at 2026-12-16 14:46 UTC
 <!-- /last-run -->
 
 ## Why this exists instead of attended sysupgrade
