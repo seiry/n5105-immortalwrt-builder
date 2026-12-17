@@ -94,3 +94,18 @@ GPT entry is lost, not the bytes. Rebuild the entry with
 ```sh
 sgdisk -n 3:8456192:+491661312 -t 3:8300 /dev/nvme0n1
 ```
+
+## Verifying a download
+
+Releases are immutable: once published, a release's tag and files can no longer be changed or
+deleted ([immutable releases](https://docs.github.com/en/code-security/supply-chain-security/understanding-your-software-supply-chain/immutable-releases),
+on for releases published from 2026-12-17). Every file a run publishes is also signed with this
+workflow's identity through
+[artifact attestations](https://docs.github.com/en/actions/concepts/security/artifact-attestations)
+(Sigstore, public transparency log), so a download can be traced to the run that built it:
+
+```sh
+gh attestation verify <file> -R seiry/n5105-immortalwrt-builder          # built by this repo's workflow
+gh release verify <tag> -R seiry/n5105-immortalwrt-builder               # the release is immutable and attested
+gh release verify-asset <tag> <file> -R seiry/n5105-immortalwrt-builder  # the file belongs to that release
+```
